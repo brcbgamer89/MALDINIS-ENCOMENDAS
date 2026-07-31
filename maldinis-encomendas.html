@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Maldinis · Encomendas</title>
+<style>
+  :root{
+    --bg: #efe6d1;
+    --panel: #fbf7ec;
+    --panel-2: #e8dcbe;
+    --line: #d7c49b;
+    --text: #362c1e;
+    --muted: #8c7a56;
+    --red: #ad8438;
+    --red-dark: #8a6a2c;
+    --purple: #7a5c30;
+    --purple-dark: #5f4624;
+    --green: #5c8a52;
+    --green-dark: #446a3d;
+    --font-display: 'Oswald', 'Arial Narrow', sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(173,132,56,0.12), transparent 45%),
+      radial-gradient(circle at 100% 100%, rgba(122,92,48,0.10), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    display:flex;
+    justify-content:center;
+    padding:24px 14px;
+  }
+  .wrap{ width:100%; max-width:480px; }
+  .brand{ text-align:center; margin-bottom:22px; }
+  .brand .crest{
+    width:76px; height:76px; border-radius:50%;
+    margin:0 auto 14px;
+    background: conic-gradient(from 180deg, var(--red), var(--purple), var(--red));
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 0 3px var(--panel), 0 0 24px rgba(173,132,56,.35);
+  }
+  .brand .crest span{ font-family:var(--font-display); font-size:28px; font-weight:700; letter-spacing:1px; color:#fff; }
+  .brand h1{ font-family:var(--font-display); font-weight:600; letter-spacing:1px; font-size:26px; margin:0 0 4px; text-transform:uppercase; }
+  .brand p{ margin:0; color:var(--muted); font-size:13.5px; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px; }
+  input{
+    width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding:13px 14px; border-radius:11px; font-size:14.5px; font-family:var(--font-body);
+    margin-bottom:11px; outline:none; transition:border-color .15s;
+  }
+  input::placeholder{ color:#a4936c; }
+  input:focus{ border-color:var(--purple); }
+  button{
+    width:100%; border:none; border-radius:11px; padding:14px; font-size:15px; font-weight:600;
+    font-family:var(--font-body); letter-spacing:.2px; cursor:pointer; color:#fff;
+    transition:filter .15s, transform .05s;
+  }
+  button:active{ transform:scale(.98); }
+  button:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn-red{ background:linear-gradient(180deg, var(--red), var(--red-dark)); }
+  .btn-purple{ background:linear-gradient(180deg, var(--purple), var(--purple-dark)); }
+  .btn-green{ background:linear-gradient(180deg, var(--green), var(--green-dark)); }
+  .btn-ghost{ background:var(--panel-2); border:1px solid var(--line); color:var(--text); }
+  .error{ color:#a13a2f; font-size:13px; margin:-4px 0 10px; }
+  .hint{ color:var(--muted); font-size:12.5px; margin-top:10px; text-align:center; }
+  .link{ color:var(--purple); cursor:pointer; text-decoration:underline; }
+  .item-row{ display:flex; align-items:center; gap:10px; background:var(--panel-2); border:1px solid var(--line); border-radius:11px; padding:12px 14px; margin-bottom:9px; }
+  .item-row .name{ flex:1; font-weight:600; font-size:14.5px; }
+  .item-row .price{ color:var(--muted); font-size:12px; }
+  .item-row input[type=number]{ width:64px; text-align:center; margin:0; padding:9px 6px; }
+  .total-box{ display:flex; justify-content:space-between; align-items:baseline; padding:14px 4px 4px; font-size:14px; color:var(--muted); }
+  .total-box b{ font-size:22px; color:var(--text); font-family:var(--font-display); }
+  .back-link{ text-align:center; margin-top:16px; font-size:12.5px; color:var(--muted); }
+  .success-box{ text-align:center; padding:30px 10px; }
+  .success-box .check{ font-size:40px; margin-bottom:10px; }
+  .success-box h2{ font-family:var(--font-display); text-transform:uppercase; letter-spacing:.5px; margin:0 0 6px; font-size:20px; }
+  .success-box p{ color:var(--muted); margin:0 0 20px; font-size:13.5px; }
+  .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  .topbar .who{ font-size:13px; color:var(--muted); }
+  .logout{ width:auto; padding:8px 14px; font-size:12.5px; background:var(--panel-2); border:1px solid var(--line); color:var(--text); }
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding:12px 20px; border-radius:11px; font-size:13.5px; box-shadow:0 8px 30px rgba(0,0,0,.25);
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-4px); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= CONFIGURA AQUI ================= */
+const WEBHOOK_URL = "https://discord.com/api/webhooks/1532843831064789113/fDR2Jv0bYCTzxRjgFzfx8WQpUDvhLObsTju9baPU1nA06vZBo_q8LSYUEkXYzmQpCS9X";
+const CHEFE_PASSWORD = "maldinis2026"; // muda isto para a password que quiseres
+const PRICES = { 'G3': 2000000, '.50': 1000000, 'Especiais': 3000000 };
+/* ===================================================== */
+
+const app = document.getElementById('app');
+const toastEl = document.getElementById('toast');
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  setTimeout(()=>toastEl.classList.remove('show'), 2200);
+}
+function euro(n){ return n.toLocaleString('pt-PT', {minimumFractionDigits:0}) + '$'; }
+
+let view = 'public'; // public | sent | login | chefe
+let loginError = '';
+
+async function sendWebhook(payload){
+  try{
+    const res = await fetch(WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    return res.ok;
+  }catch(e){ console.error('Erro a enviar para o Discord:', e); return false; }
+}
+
+function render(){
+  if(view === 'public') return renderPublic();
+  if(view === 'sent') return renderSent();
+  if(view === 'login') return renderLogin();
+  if(view === 'chefe') return renderChefe();
+}
+
+function renderPublic(){
+  const items = Object.keys(PRICES);
+  app.innerHTML = `
+    <div class="brand">
+      <div class="crest"><span>M</span></div>
+      <h1>Maldinis</h1>
+      <p>Faz aqui a tua encomenda</p>
+    </div>
+    <div class="card">
+      <input id="pb-nome" placeholder="O teu nome" autocomplete="off">
+      <input id="pb-discord" placeholder="Nome do Discord" autocomplete="off">
+      ${items.map(name => `
+        <div class="item-row">
+          <div>
+            <div class="name">${name}</div>
+            <div class="price">${euro(PRICES[name])} / unidade</div>
+          </div>
+          <input type="number" min="0" value="0" data-item="${name}" class="qty-input">
+        </div>
+      `).join('')}
+      <div class="total-box">
+        <span>Total</span>
+        <b id="pb-total">${euro(0)}</b>
+      </div>
+      <button class="btn-red" id="pb-submit" style="margin-top:8px;">Enviar encomenda</button>
+    </div>
+    <div class="back-link">És chefe? <span class="link" id="go-login">Entrar</span></div>
+  `;
+  const recalc = ()=>{
+    let total = 0;
+    document.querySelectorAll('.qty-input').forEach(inp=>{
+      total += (parseInt(inp.value)||0) * PRICES[inp.dataset.item];
+    });
+    document.getElementById('pb-total').textContent = euro(total);
+  };
+  document.querySelectorAll('.qty-input').forEach(inp=> inp.oninput = recalc);
+  document.getElementById('pb-submit').onclick = async ()=>{
+    const nome = document.getElementById('pb-nome').value.trim();
+    const discord = document.getElementById('pb-discord').value.trim();
+    const itemsChosen = [];
+    let total = 0;
+    document.querySelectorAll('.qty-input').forEach(inp=>{
+      const q = parseInt(inp.value)||0;
+      if(q > 0){ itemsChosen.push({name: inp.dataset.item, qty:q, price: PRICES[inp.dataset.item]}); total += q*PRICES[inp.dataset.item]; }
+    });
+    if(!nome){ toast('Escreve o teu nome.'); return; }
+    if(!discord){ toast('Escreve o teu nome do Discord.'); return; }
+    if(itemsChosen.length === 0){ toast('Escolhe pelo menos um item.'); return; }
+
+    const btn = document.getElementById('pb-submit');
+    btn.disabled = true; btn.textContent = 'A enviar...';
+    const linhas = itemsChosen.map(it => `• ${it.qty}x **${it.name}** — ${euro(it.qty*it.price)}`).join('\n');
+    const ok = await sendWebhook({
+      embeds: [{
+        title: '📦 Nova Encomenda — Maldinis',
+        color: 0xad8438,
+        fields: [
+          { name: 'Nome', value: nome, inline: true },
+          { name: 'Discord', value: discord, inline: true },
+          { name: 'Itens', value: linhas },
+          { name: 'Total', value: euro(total) }
+        ]
+      }]
+    });
+    if(ok){ view = 'sent'; render(); }
+    else{ toast('Não foi possível enviar. Tenta outra vez.'); btn.disabled = false; btn.textContent = 'Enviar encomenda'; }
+  };
+  document.getElementById('go-login').onclick = ()=>{ view = 'login'; render(); };
+}
+
+function renderSent(){
+  app.innerHTML = `
+    <div class="brand">
+      <div class="crest"><span>M</span></div>
+      <h1>Maldinis</h1>
+    </div>
+    <div class="card success-box">
+      <div class="check">✅</div>
+      <h2>Encomenda enviada</h2>
+      <p>Já recebemos o teu pedido. Vais ser avisado no Discord quando estiver pronto para entrega.</p>
+      <button class="btn-purple" id="pb-new">Fazer outra encomenda</button>
+    </div>
+  `;
+  document.getElementById('pb-new').onclick = ()=>{ view = 'public'; render(); };
+}
+
+function renderLogin(){
+  app.innerHTML = `
+    <div class="brand">
+      <div class="crest"><span>M</span></div>
+      <h1>Painel de Chefe</h1>
+      <p>Password para marcar encomendas como prontas</p>
+    </div>
+    <div class="card">
+      <input id="lg-pass" type="password" placeholder="Password" autocomplete="off">
+      ${loginError ? `<div class="error">${loginError}</div>` : ''}
+      <button class="btn-red" id="lg-submit">Entrar</button>
+    </div>
+    <div class="back-link"><span class="link" id="go-public">← Voltar à página de encomendas</span></div>
+  `;
+  document.getElementById('go-public').onclick = ()=>{ view='public'; render(); };
+  document.getElementById('lg-submit').onclick = ()=>{
+    const pass = document.getElementById('lg-pass').value;
+    if(pass !== CHEFE_PASSWORD){ loginError = 'Password incorreta.'; render(); return; }
+    loginError = '';
+    view = 'chefe';
+    render();
+  };
+  document.getElementById('lg-pass').addEventListener('keydown', e=>{
+    if(e.key === 'Enter') document.getElementById('lg-submit').click();
+  });
+}
+
+function renderChefe(){
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="who">Painel de Chefe</div>
+      <button class="logout" id="logout-btn">Sair</button>
+    </div>
+    <div class="card">
+      <p class="hint" style="text-align:left;margin-top:0;">Vê a encomenda no canal do Discord, copia o nome e o Discord da pessoa, e carrega no botão para avisar que está pronta.</p>
+      <input id="ch-nome" placeholder="Nome do cliente" autocomplete="off">
+      <input id="ch-discord" placeholder="Nome do Discord" autocomplete="off">
+      <button class="btn-green" id="ch-submit">Avisar que está pronta</button>
+    </div>
+  `;
+  document.getElementById('logout-btn').onclick = ()=>{ view='public'; render(); };
+  document.getElementById('ch-submit').onclick = async ()=>{
+    const nome = document.getElementById('ch-nome').value.trim();
+    const discord = document.getElementById('ch-discord').value.trim();
+    if(!nome || !discord){ toast('Preenche o nome e o Discord.'); return; }
+    const btn = document.getElementById('ch-submit');
+    btn.disabled = true; btn.textContent = 'A avisar...';
+    const ok = await sendWebhook({
+      content: `🎉 Encomenda de **${nome}** (${discord}) está **pronta**! Já pode vir levantá-la.`
+    });
+    if(ok){
+      toast('Aviso enviado!');
+      document.getElementById('ch-nome').value = '';
+      document.getElementById('ch-discord').value = '';
+    } else {
+      toast('Não foi possível enviar. Tenta outra vez.');
+    }
+    btn.disabled = false; btn.textContent = 'Avisar que está pronta';
+  };
+}
+
+render();
+</script>
+</body>
+</html>
